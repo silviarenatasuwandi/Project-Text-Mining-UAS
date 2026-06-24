@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>
+        Energy News Retrieval System
+    </title>
+
+    <link
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+        rel="stylesheet">
+
+    <style>
+
+        body{
+            background:#f4f6f9;
+            font-family:'Segoe UI',sans-serif;
+        }
+
+        .header{
+            background:linear-gradient(
+                135deg,
+                #1b5e20,
+                #388e3c
+            );
+            color:white;
+            padding:2rem;
+            text-align:center;
+            border-bottom-left-radius:20px;
+            border-bottom-right-radius:20px;
+        }
+
+        .header h1{
+            font-weight:bold;
+        }
+
+        .search-box{
+            background:white;
+            margin-top:-40px;
+            padding:1.5rem;
+            border-radius:15px;
+            box-shadow:
+                0 4px 20px
+                rgba(0,0,0,0.1);
+        }
+
+        .news-card{
+            background:white;
+            border-radius:12px;
+            padding:1.2rem;
+            margin-bottom:1rem;
+            transition:0.2s;
+            border-left:5px solid #4caf50;
+        }
+
+        .news-card:hover{
+            transform:translateY(-3px);
+            box-shadow:
+                0 6px 18px
+                rgba(0,0,0,0.1);
+        }
+
+        .news-title{
+            font-size:1.1rem;
+            font-weight:600;
+            color:#1b5e20;
+            margin-bottom:10px;
+        }
+
+        .news-meta{
+            font-size:0.85rem;
+            color:#666;
+            margin-bottom:4px;
+        }
+
+        .news-body{
+            font-size:0.92rem;
+            color:#444;
+            line-height:1.6;
+        }
+
+        .news-body strong{
+            background:#fff59d;
+            padding:2px 4px;
+            border-radius:4px;
+        }
+
+        .score{
+            font-size:0.9rem;
+            color:#333;
+        }
+
+        .rank-badge{
+            background:#2e7d32;
+            color:white;
+            padding:5px 10px;
+            border-radius:20px;
+            font-size:0.8rem;
+            display:inline-block;
+            margin-bottom:10px;
+        }
+
+        .section-title{
+            text-align:center;
+            margin-bottom:20px;
+            padding:12px;
+            border-radius:10px;
+            font-weight:bold;
+            font-size:1.1rem;
+        }
+
+        .bm25-title{
+            background:#e8f5e9;
+            color:#1b5e20;
+        }
+
+        .cosine-title{
+            background:#e3f2fd;
+            color:#1565c0;
+        }
+
+        .evaluation-box{
+            background:white;
+            border-radius:10px;
+            padding:15px;
+            margin-bottom:15px;
+            box-shadow:
+                0 2px 8px
+                rgba(0,0,0,0.08);
+        }
+
+        .metric{
+            font-size:1rem;
+            font-weight:600;
+            margin-bottom:5px;
+        }
+
+        .no-result{
+            text-align:center;
+            padding:1rem;
+            background:#ffeaea;
+            border-radius:10px;
+            color:#b71c1c;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <div class="header">
+
+        <h1>
+            ⚡ Energy News Search
+        </h1>
+
+        <p>
+            Information Retrieval System using
+            BM25 and Cosine Similarity
+        </p>
+
+    </div>
+
+    <div class="container mt-4">
+            <div class="search-box">
+
+            <form method="POST" class="row g-2">
+
+                <div class="col-md-8">
+
+                    <input
+                        type="text"
+                        name="query"
+                        class="form-control"
+                        placeholder="Search energy news..."
+                        value="{{ query }}"
+                        required>
+
+                </div>
+
+                <div class="col-md-2">
+
+                    <select
+                        name="top_k"
+                        class="form-select">
+
+                        <option value="5"
+                            {% if top_k == 5 %}
+                            selected
+                            {% endif %}>
+                            Top 5
+                        </option>
+
+                        <option value="10"
+                            {% if top_k == 10 %}
+                            selected
+                            {% endif %}>
+                            Top 10
+                        </option>
+
+                        <option value="15"
+                            {% if top_k == 15 %}
+                            selected
+                            {% endif %}>
+                            Top 15
+                        </option>
+
+                        <option value="20"
+                            {% if top_k == 20 %}
+                            selected
+                            {% endif %}>
+                            Top 20
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <div class="col-md-2">
+
+                    <button
+                        class="btn btn-success w-100">
+
+                        Search
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+        {% if query %}
+
+        <div class="row mt-4">
+
+            <!-- ====================================== -->
+            <!-- BM25 -->
+            <!-- ====================================== -->
+
+            <div class="col-lg-6">
+
+                <div class="section-title bm25-title">
+
+                    📊 BM25 Ranking
+
+                </div>
+
+                {% if bm25_evaluation %}
+
+                <div class="evaluation-box">
+
+                    <div class="metric">
+
+                        Precision :
+                        {{ bm25_evaluation.precision }} %
+
+                    </div>
+
+                    <div class="metric">
+
+                        Recall :
+                        {{ bm25_evaluation.recall }} %
+
+                    </div>
+
+                </div>
+
+                {% endif %}
+
+                {% if bm25_results %}
+
+                    {% for r in bm25_results %}
+
+                    <div class="news-card">
+
+                        <div class="rank-badge">
+                            Rank {{ loop.index }}
+                        </div>
+
+                        <h5 class="news-title">
+                            {{ r['title'] }}
+                        </h5>
+
+                        <p class="news-meta">
+                            <strong>Date:</strong>
+                            {{ r['timestamp'] }}
+                        </p>
+
+                        <p class="news-meta">
+                            <strong>Source:</strong>
+                            <a href="{{ r['source'] }}" target="_blank">
+                                {{ r['source'] }}
+                            </a>
+                        </p>
+
+                        <p class="news-meta">
+                            <strong>Sub Sector:</strong>
+                            {{ r['sub_sector'] }}
+                        </p>
+
+                        <hr>
+
+                        <div class="news-body">
+                            {{ r['body'][:500] }}...
+                        </div>
+
+                        <hr>
+
+                        <div class="score">
+                            BM25 Score :
+                            <strong>{{ "%.6f"|format(r['score']) }}</strong>
+                        </div>
+
+                    </div>
+                    {% endfor %}
+
+                {% else %}
+
+                    <div class="no-result">
+
+                        No BM25 Results Found
+
+                    </div>
+
+                {% endif %}
+
+            </div>
+                        <!-- ====================================== -->
+            <!-- COSINE SIMILARITY -->
+            <!-- ====================================== -->
+
+            <div class="col-lg-6">
+
+                <div class="section-title cosine-title">
+
+                    📈 Cosine Similarity Ranking
+
+                </div>
+
+                {% if cosine_evaluation %}
+
+                <div class="evaluation-box">
+
+                    <div class="metric">
+
+                        Precision :
+                        {{ cosine_evaluation.precision }} %
+
+                    </div>
+
+                    <div class="metric">
+
+                        Recall :
+                        {{ cosine_evaluation.recall }} %
+
+                    </div>
+
+                </div>
+
+                {% endif %}
+
+                {% if cosine_results %}
+
+                    {% for r in cosine_results %}
+
+                    <div class="news-card">
+
+                    <div class="rank-badge">
+                        Rank {{ loop.index }}
+                    </div>
+
+                    <h5 class="news-title">
+                        {{ r['title'] }}
+                    </h5>
+
+                    <p class="news-meta">
+                        <strong>Date:</strong>
+                        {{ r['timestamp'] }}
+                    </p>
+
+                    <p class="news-meta">
+                        <strong>Source:</strong>
+                        <a href="{{ r['source'] }}" target="_blank">
+                            {{ r['source'] }}
+                        </a>
+                    </p>
+
+                    <p class="news-meta">
+                        <strong>Sub Sector:</strong>
+                        {{ r['sub_sector'] }}
+                    </p>
+
+                    <hr>
+
+                    <div class="news-body">
+                        {{ r['body'][:500] }}...
+                    </div>
+
+                    <hr>
+
+                    <div class="score">
+                        Cosine Similarity Score :
+                        <strong>
+                            {{ "%.6f"|format(r['score']) }}
+                        </strong>
+                    </div>
+
+                </div>
+
+                    {% endfor %}
+
+                {% else %}
+
+                    <div class="no-result">
+
+                        No Cosine Similarity Results Found
+
+                    </div>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+        {% endif %}
+
+    </div>
+
+</body>
+
+</html>
